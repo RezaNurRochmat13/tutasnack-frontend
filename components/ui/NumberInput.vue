@@ -27,13 +27,30 @@ function onFocus() {
 
 function onInput(event: Event) {
   const target = event.target as HTMLInputElement
-  let value = target.value.replace(/[^\d,]/g, '')
-  const commaIndex = value.indexOf(',')
+  const cursor = target.selectionStart ?? target.value.length
+  const digitsBeforeCursor = target.value.slice(0, cursor).replace(/\D/g, \"\").length
+  let value = target.value.replace(/[^\d,]/g, \"\")
+  const commaIndex = value.indexOf(",")
   if (commaIndex !== -1) {
-    value = value.slice(0, commaIndex + 1) + value.slice(commaIndex + 1).replace(/,/g, '')
+    value = value.slice(0, commaIndex + 1) + value.slice(commaIndex + 1).replace(/,/g, \"\")
   }
-  display.value = value
-  emit('update:modelValue', parseNumber(value))
+
+  const [integerPart = \"\", decimalPart] = value.split(",")
+  const formattedInteger = integerPart.replace(/\B(?=(\d{3})+(?!\d))/g, \".\")
+  display.value = decimalPart === undefined
+    ? formattedInteger
+    : `${formattedInteger},${decimalPart}`
+  emit("update:modelValue", parseNumber(value))
+
+  nextTick(() => {
+    let position = 0
+    let seenDigits = 0
+    while (position < display.value.length && seenDigits < digitsBeforeCursor) {
+      if (/\d/.test(display.value[position])) seenDigits++
+      position++
+    }
+    target.setSelectionRange(position, position)
+  })
 }
 
 function onBlur() {
