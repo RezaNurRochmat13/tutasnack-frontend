@@ -28,19 +28,13 @@ function onFocus() {
 function onInput(event: Event) {
   const target = event.target as HTMLInputElement
   const cursor = target.selectionStart ?? target.value.length
-  const digitsBeforeCursor = target.value.slice(0, cursor).replace(/\D/g, \"\").length
-  let value = target.value.replace(/[^\d,]/g, \"\")
-  const commaIndex = value.indexOf(",")
-  if (commaIndex !== -1) {
-    value = value.slice(0, commaIndex + 1) + value.slice(commaIndex + 1).replace(/,/g, \"\")
-  }
-
-  const [integerPart = \"\", decimalPart] = value.split(",")
-  const formattedInteger = integerPart.replace(/\B(?=(\d{3})+(?!\d))/g, \".\")
-  display.value = decimalPart === undefined
-    ? formattedInteger
-    : `${formattedInteger},${decimalPart}`
-  emit("update:modelValue", parseNumber(value))
+  const digitsBeforeCursor = target.value.slice(0, cursor).replace(/\D/g, "").length
+  const value = target.value.replace(/[^\d.,]/g, "")
+  const normalized = value.replace(/,/g, "")
+  const [integerPart = "", decimalPart] = normalized.split(".")
+  const formattedInteger = integerPart.replace(/\B(?=(\d{3})+(?!\d))/g, ",")
+  display.value = decimalPart === undefined ? formattedInteger : `${formattedInteger}.${decimalPart}`
+  emit("update:modelValue", Number(normalized) || 0)
 
   nextTick(() => {
     let position = 0
@@ -55,7 +49,7 @@ function onInput(event: Event) {
 
 function onBlur() {
   focused.value = false
-  const value = parseNumber(display.value)
+  const value = Number(display.value.replace(/,/g, "")) || 0
   emit('update:modelValue', value)
   display.value = formatNumber(value)
 }
