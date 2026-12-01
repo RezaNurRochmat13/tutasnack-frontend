@@ -11,6 +11,12 @@ interface MonthlyRecap {
   total: number
 }
 
+interface StoreIncomeRecap {
+  storeId: string
+  storeName: string
+  totalIncome: number
+}
+
 export function useDashboard() {
   const { request } = useApi()
 
@@ -41,5 +47,11 @@ export function useDashboard() {
     return (res.data || res || []) as SalesTrackerStoreRecap[]
   }
 
-  return { totalExpense, totalRevenue, monthlyRecap, yearlyRecap, salesTrackerByStore }
+  async function incomeByStore(storeId?: string): Promise<StoreIncomeRecap[]> {
+    const params = storeId ? `?storeId=${storeId}` : ''
+    const res: any = await request(`/dashboard/income-by-store${params}`, { method: 'GET' })
+    return (res.data || res || []) as StoreIncomeRecap[]
+  }
+
+  return { totalExpense, totalRevenue, monthlyRecap, yearlyRecap, salesTrackerByStore, incomeByStore }
 }

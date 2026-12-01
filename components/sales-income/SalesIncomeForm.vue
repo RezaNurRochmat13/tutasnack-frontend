@@ -42,7 +42,7 @@ const emit = defineEmits<{
         </div>
         <div class="space-y-2">
           <Label for="inc-amount">Amount (Rp)</Label>
-          <Input id="inc-amount" v-model.number="form.amount" type="number" min="0" placeholder="0" />
+          <NumberInput id="inc-amount" v-model="form.amount" placeholder="0" />
         </div>
         <div v-if="formError" class="rounded-md bg-destructive/10 p-3 text-sm text-destructive">{{ formError }}</div>
         <div class="flex gap-2">

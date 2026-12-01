@@ -4,7 +4,7 @@ definePageMeta({
   middleware: 'auth',
 })
 
-const { totalExpense: fetchTotalExpense, totalRevenue: fetchTotalRevenue, monthlyRecap: fetchMonthlyRecapData, yearlyRecap, salesTrackerByStore } = useDashboard()
+const { totalExpense: fetchTotalExpense, totalRevenue: fetchTotalRevenue, monthlyRecap: fetchMonthlyRecapData, yearlyRecap, salesTrackerByStore, incomeByStore: fetchIncomeByStoreApi } = useDashboard()
 const { list: listStores } = useStores()
 
 const totalExpense = ref(0)
@@ -36,6 +36,10 @@ const storeRecapData = ref<{
   totalSoldCount: number
 }[]>([])
 
+// Income per-store recap
+const selectedIncomeStoreId = ref('')
+const incomeStoreData = ref<{ storeId: string; storeName: string; totalIncome: number }[]>([])
+
 async function fetchTotals() {
   const [expense, revenue] = await Promise.all([
     fetchTotalExpense(),
@@ -58,6 +62,10 @@ async function fetchStoreRecap() {
   storeRecapData.value = await salesTrackerByStore(selectedStoreId.value || undefined)
 }
 
+async function fetchIncomeByStore() {
+  incomeStoreData.value = await fetchIncomeByStoreApi(selectedIncomeStoreId.value || undefined)
+}
+
 async function initStores() {
   const data = await listStores()
   stores.value = data.map((s) => ({ id: s.id, name: s.name }))
@@ -66,7 +74,7 @@ async function initStores() {
 async function fetchAll() {
   loading.value = true
   try {
-    await Promise.all([fetchTotals(), fetchMonthlyRecap(), fetchYearlyRecap(), fetchStoreRecap(), initStores()])
+    await Promise.all([fetchTotals(), fetchMonthlyRecap(), fetchYearlyRecap(), fetchStoreRecap(), fetchIncomeByStore(), initStores()])
   } catch (e: any) {
     console.error(e)
   } finally {
@@ -77,6 +85,7 @@ async function fetchAll() {
 watch(selectedYear, fetchMonthlyRecap)
 watch(yearlyRecapYear, fetchYearlyRecap)
 watch(selectedStoreId, fetchStoreRecap)
+watch(selectedIncomeStoreId, fetchIncomeByStore)
 
 onMounted(fetchAll)
 
@@ -270,6 +279,54 @@ function monthName(m: string) {
               </tbody>
             </table>
             <div v-if="storeRecapData.length === 0" class="py-12 text-center text-sm text-muted-foreground">
+              No data available
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      <!-- Income per Store -->
+      <Card>
+        <CardHeader class="flex flex-row items-center justify-between">
+          <div>
+            <CardTitle>Income per Store</CardTitle>
+            <CardDescription>Total income aggregated by store</CardDescription>
+          </div>
+          <div class="flex items-center gap-2">
+            <Label for="income-store-filter" class="text-sm">Store</Label>
+            <select
+              id="income-store-filter"
+              v-model="selectedIncomeStoreId"
+              class="flex h-9 rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm"
+            >
+              <option value="">All Stores</option>
+              <option v-for="s in stores" :key="s.id" :value="s.id">{{ s.name }}</option>
+            </select>
+          </div>
+        </CardHeader>
+        <CardContent class="p-0">
+          <div class="overflow-x-auto">
+            <table class="w-full">
+              <thead>
+                <tr class="border-b text-left text-xs font-medium text-muted-foreground">
+                  <th class="w-10 px-6 py-3">#</th>
+                  <th class="px-6 py-3">Store</th>
+                  <th class="px-6 py-3 text-right">Total Income</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr
+                  v-for="(item, index) in incomeStoreData"
+                  :key="item.storeId"
+                  class="border-b last:border-0 hover:bg-muted/50"
+                >
+                  <td class="px-6 py-4 text-sm text-muted-foreground">{{ index + 1 }}</td>
+                  <td class="px-6 py-4 text-sm font-medium">{{ item.storeName }}</td>
+                  <td class="px-6 py-4 text-sm text-right">Rp {{ item.totalIncome.toLocaleString('id-ID') }}</td>
+                </tr>
+              </tbody>
+            </table>
+            <div v-if="incomeStoreData.length === 0" class="py-12 text-center text-sm text-muted-foreground">
               No data available
             </div>
           </div>
